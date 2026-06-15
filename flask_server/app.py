@@ -8,7 +8,7 @@ import sys
 
 sys.path.append('/home/aparup/Documents/projects/agriculture-system')
 
-from flask import Flask, render_template
+from flask import Flask, render_template, request, jsonify
 from flask_socketio import SocketIO
 from flask_cors import CORS
 from rag.rag import stream_answer
@@ -107,7 +107,39 @@ def index():
 
 @app.route("/rag")
 def ragRoute():
-    return stream_answer("What is food security?")
+    answer = ""
+
+    for chunk in stream_answer("What is food security?"):
+        answer += chunk
+
+    return answer
+
+@app.route("/ask", methods=["POST"])
+def ask():
+    try:
+        data = request.get_json()
+
+        question = data.get("question", "")
+
+        if not question:
+            return jsonify({
+                "error": "Question is required"
+            }), 400
+
+        answer = ""
+
+        for chunk in stream_answer(question):
+            answer += chunk
+
+        return jsonify({
+            "question": question,
+            "answer": answer
+        })
+
+    except Exception as e:
+        return jsonify({
+            "error": str(e)
+        }), 500
 
 
 
